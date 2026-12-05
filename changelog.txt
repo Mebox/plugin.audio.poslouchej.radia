@@ -13,3 +13,6 @@
     - Nastavení: úprava hlavního menu
 3.0.10 (17.11.2026) 
     - Opraveno: po zavření Nastavení z hlavního menu se menu hned obnoví (skrytí položek se projeví okamžitě)
+3.0.11 (01.12.2026)
+    - Hledání bez výsledku zobrazí "Stanice nenalezena"
+    - Po 5 nefunkčních streamech v řadě se přehrávání zastaví
