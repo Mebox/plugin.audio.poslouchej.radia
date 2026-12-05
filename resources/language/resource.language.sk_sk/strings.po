@@ -129,6 +129,14 @@ msgctxt "#30029"
 msgid "Please control internet connection"
 msgstr "Prosím skontrolujte internetové pripojenie"
 
+msgctxt "#30040"
+msgid "Station not found"
+msgstr "Stanica nenájdená"
+
+msgctxt "#30041"
+msgid "Stopped after {} dead streams in a row"
+msgstr "Zastavené po {} nefunkčných streamoch"
+
 msgctxt "#30030"
 msgid "Add custom station..."
 msgstr "Pridať vlastnú stanicu..."
