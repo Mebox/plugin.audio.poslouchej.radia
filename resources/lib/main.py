@@ -55,6 +55,10 @@ def _unmask():
 
 DEFAULT_TOP_URL = _unmask()
 LISTEN_SECONDS  = 300
+MAX_DEAD_IN_ROW = 5
+DEAD_GAP        = 40
+_PROP_FAILS     = 'poslouchej.radia.fails'
+_PROP_LAST      = 'poslouchej.radia.lastfail'
 TOP_CACHE_TTL   = 900
 
 
@@ -247,6 +251,39 @@ def _send_hit(url):
                  xbmc.LOGWARNING)
 
 
+def _attempt_reset():
+    win = xbmcgui.Window(10000)
+    win.setProperty(_PROP_FAILS, '0')
+    win.setProperty(_PROP_LAST, '0')
+
+
+def _attempt_start():
+    win, now = xbmcgui.Window(10000), time.time()
+    try:
+        n    = int(win.getProperty(_PROP_FAILS) or 0)
+        last = float(win.getProperty(_PROP_LAST) or 0)
+    except ValueError:
+        n, last = 0, 0
+    n = n + 1 if (last and now - last < DEAD_GAP) else 0
+    win.setProperty(_PROP_FAILS, str(n))
+    win.setProperty(_PROP_LAST, str(now))
+    return n >= MAX_DEAD_IN_ROW
+
+
+def _stop_skipping():
+    xbmc.log('[poslouchej.radia] {}x nefunkční stream v řadě - zastavuji'.format(
+        MAX_DEAD_IN_ROW), xbmc.LOGWARNING)
+    _attempt_reset()
+    try:
+        xbmc.PlayList(xbmc.PLAYLIST_MUSIC).clear()
+    except Exception:
+        pass
+    xbmc.executebuiltin('PlayerControl(Stop)')
+    xbmcgui.Dialog().notification(
+        ADDON_NAME, LANG(30041).format(MAX_DEAD_IN_ROW),
+        xbmcgui.NOTIFICATION_ERROR, 5000)
+
+
 def _track_listening(url, name, img):
     monitor, player = xbmc.Monitor(), xbmc.Player()
 
@@ -262,6 +299,7 @@ def _track_listening(url, name, img):
         if monitor.waitForAbort(1) or waited >= 30:
             return
         waited += 1
+    _attempt_reset()
     listened = 0
     while listened < LISTEN_SECONDS:
         if monitor.waitForAbort(5) or not _is_ours():
@@ -418,12 +456,12 @@ def _hidden_hashes():
     return set(rows)
 
 
-def _stations(stations):
+def _stations(stations, empty_msg=30029):
     hidden = _hidden_hashes()
     if stations and hidden:
         stations = [st for st in stations if _hash(st['url']) not in hidden]
     if not stations:
-        xbmcgui.Dialog().ok(ADDON_NAME, LANG(30029))
+        xbmcgui.Dialog().ok(ADDON_NAME, LANG(empty_msg))
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         return
     for st in stations:
@@ -590,7 +628,7 @@ def search():
     kb = xbmc.Keyboard('', LANG(30604))
     kb.doModal()
     if kb.isConfirmed() and kb.getText():
-        _stations(radio_api.search_stations_by_string(kb.getText()))
+        _stations(radio_api.search_stations_by_string(kb.getText()), empty_msg=30040)
     else:
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
 
@@ -618,6 +656,10 @@ def play_station(url_station, name_station, img_station):
     li = xbmcgui.ListItem(name_station)
     li.setArt({'thumb': img_station, 'icon': img_station, 'fanart': ADDON_FANART})
     li.setPath(url_station)
+    if _attempt_start():
+        xbmcplugin.setResolvedUrl(HANDLE, False, li)
+        _stop_skipping()
+        return
     xbmcplugin.setResolvedUrl(HANDLE, True, li)
     threading.Thread(target=_verify_stream, args=(url_station, name_station),
                      daemon=True).start()
