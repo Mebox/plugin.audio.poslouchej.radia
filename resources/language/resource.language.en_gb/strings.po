@@ -129,6 +129,14 @@ msgctxt "#30029"
 msgid "Please control internet connection"
 msgstr ""
 
+msgctxt "#30040"
+msgid "Station not found"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Stopped after {} dead streams in a row"
+msgstr ""
+
 msgctxt "#30030"
 msgid "Add custom station..."
 msgstr ""
